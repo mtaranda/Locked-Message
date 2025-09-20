@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Locked message — enter 4‑digit passcode</title>
+  <style>
+    :root{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f3f4f6;margin:0;padding:24px}
+    .card{background:#fff;padding:28px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,.08);width:100%;max-width:440px}
+    h1{margin:0 0 8px;font-size:18px}
+    p.sub{margin:0 0 18px;color:#6b7280}
+    .code-input{display:flex;gap:8px;margin-bottom:12px}
+    input.digit{width:56px;height:56px;border-radius:8px;border:1px solid #e5e7eb;font-size:24px;text-align:center}
+    button{appearance:none;border:0;background:#111827;color:#fff;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+    .message{margin-top:16px;padding:16px;border-radius:8px;border:1px dashed #d1d5db;background:#fafafa;display:none}
+    .hint{font-size:13px;color:#6b7280;margin-top:8px}
+    .actions{display:flex;gap:8px;align-items:center;margin-top:10px}
+    .danger{background:#ef4444}
+    .success{background:#10b981}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Unlock the message</h1>
+    <p class="sub">Enter the 4‑digit passcode to reveal the hidden message.</p>
+
+    <div class="code-input" id="codeInput">
+      <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="digit" id="d0" autocomplete="off">
+      <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="digit" id="d1" autocomplete="off">
+      <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="digit" id="d2" autocomplete="off">
+      <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="digit" id="d3" autocomplete="off">
+    </div>
+
+    <div class="actions">
+      <button id="unlockBtn">Unlock</button>
+      <button id="clearBtn" class="danger">Clear</button>
+      <button id="showHintBtn" title="Show hint">?</button>
+    </div>
+
+    <div class="hint" id="hintArea">Hint: (optional)</div>
+
+    <div class="message" id="messageArea"></div>
+
+    <p class="hint">Note: this is a client‑side (browser) lock. The passcode and message live in the page's code. For strong security, use a server‑side solution.</p>
+  </div>
+
+  <script>
+    // ====== CHANGE THESE ======
+    // set the 4-digit passcode (string) and the secret message you want to reveal
+    const PASSCODE = '1234'; // ← change this to whatever 4-digit code you want
+    const SECRET_MESSAGE = `This is the secret message. Replace this text with your own message.`; // ← change message here
+    const HINT = 'The code is 4 digits — maybe try 1‑2‑3‑4 if you forgot.'; // optional hint text
+    // ==========================
+
+    const inputs = [0,1,2,3].map(i => document.getElementById('d'+i));
+    const unlockBtn = document.getElementById('unlockBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const messageArea = document.getElementById('messageArea');
+    const hintArea = document.getElementById('hintArea');
+    const showHintBtn = document.getElementById('showHintBtn');
+
+    // focus flow for single-digit inputs
+    inputs.forEach((inp, idx) => {
+      inp.addEventListener('input', (e) => {
+        const v = inp.value.replace(/[^0-9]/g, '');
+        inp.value = v;
+        if (v && idx < inputs.length-1) inputs[idx+1].focus();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && idx > 0) {
+          inputs[idx-1].focus();
+        }
+        // allow only numeric keys
+        if (/^[0-9]$/.test(e.key) || e.key === 'Backspace' || e.key === 'Tab' || e.key.startsWith('Arrow')) {
+          return; // allow
+        }
+        e.preventDefault();
+      });
+    });
+
+    function getEntered() {
+      return inputs.map(i => i.value || '').join('');
+    }
+
+    function showMessage() {
+      messageArea.style.display = 'block';
+      messageArea.innerText = Sveikinu su prasidėjusiu rudeniu. Susitinkame Konstitucijos pr. 21, 20:00;
+      messageArea.style.borderStyle = 'solid';
+    }
+
+    function clearInputs() {
+      inputs.forEach(i => i.value = '');
+      inputs[0].focus();
+      messageArea.style.display = 'none';
+    }
+
+    unlockBtn.addEventListener('click', () => {
+      const entered = getEntered();
+      if (entered.length !== 4) {
+        alert('Please enter 4 digits.');
+        return;
+      }
+      if (entered === 1234) {
+        showMessage();
+      } else {
+        // little shake animation for wrong code
+        const el = document.getElementById('codeInput');
+        el.animate([
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-8px)' },
+          { transform: 'translateX(8px)' },
+          { transform: 'translateX(0)' }
+        ], { duration: 300 });
+        alert('Wrong passcode.');
+      }
+    });
+
+    clearBtn.addEventListener('click', clearInputs);
+    showHintBtn.addEventListener('click', () => {
+      hintArea.innerText = HINT;
+    });
+
+    // allow Enter to submit from any input
+    inputs.forEach(i => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') unlockBtn.click(); }));
+
+    // autofocus first field
+    inputs[0].focus();
+  </script>
+</body>
+</html>
